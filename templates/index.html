@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调查问卷</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .question-block {
+            margin-bottom: 25px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .question {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .options {
+            margin-left: 20px;
+        }
+        .option {
+            margin-bottom: 8px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+            border: 1px solid #d6e9c6;
+        }
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+            border: 1px solid #ebccd1;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <h1>调查问卷</h1>
+    <form id="surveyForm" method="post" action="/submit">
+        {% for q in questionnaire %}
+            {% set parent_loop = loop %}
+            <div class="question-block">
+                <div class="question">{{ loop.index }}. {{ q.question }}</div>
+                
+                {% if q.type == 'radio' %}
+                <div class="options">
+                    {% for opt in q.options %}
+                    <div class="option">
+                        <input type="radio" name="q{{ parent_loop.index }}" value="{{ opt }}" required>
+                        <label>{{ opt }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% elif q.type == 'checkbox' %}
+                <div class="options">
+                    {% for opt in q.options %}
+                    <div class="option">
+                        <input type="checkbox" name="q{{ parent_loop.index }}" value="{{ opt }}">
+                        <label>{{ opt }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% elif q.type == 'text' %}
+                <div class="options">
+                    <input type="text" name="q{{ loop.index }}" placeholder="请输入您的答案" required>
+                </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+        
+        <button type="submit" id="submitBtn">提交问卷</button>
+    </form>
+    
+    <div id="successMessage" class="message success">提交成功，感谢您的参与！</div>
+    <div id="errorMessage" class="message error">提交失败，请稍后再试。</div>
+
+   <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('surveyForm');
+            const errorMessage = document.getElementById('errorMessage');
+
+            form.addEventListener('submit', function(e) {
+                // 隐藏之前的消息
+                errorMessage.style.display = 'none';
+
+                // 验证多选题至少选择一个选项
+                const multiSelectQuestions = document.querySelectorAll('input[type="checkbox"]');
+                const questionGroups = {};
+                
+                multiSelectQuestions.forEach(checkbox => {
+                    const groupName = checkbox.name;
+                    if (!questionGroups[groupName]) {
+                        questionGroups[groupName] = [];
+                    }
+                    questionGroups[groupName].push(checkbox);
+                });
+                
+                // 检查每个多选题组是否至少有一个选项被选中
+                let isValid = true;
+                Object.values(questionGroups).forEach(group => {
+                    const isSelected = group.some(checkbox => checkbox.checked);
+                    if (!isSelected) {
+                        isValid = false;
+                        // 错误提示样式
+                        group[0].parentElement.parentElement.style.border = '1px solid #a94442';
+                        setTimeout(() => {
+                            group[0].parentElement.parentElement.style.border = '';
+                        }, 2000);
+                    }
+                });
+                
+                if (!isValid) {
+                    e.preventDefault();
+                    errorMessage.textContent = '多选题至少选择一个选项';
+                    errorMessage.style.display = 'block';
+                    return;
+                }
+
+                // 验证通过，允许表单正常提交（会跳转到新页面）
+            });
+        });
+    </script>
+</body>
+</html>
